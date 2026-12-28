@@ -19,8 +19,8 @@ export const envSchema = z.object({
   // Sent only when set, because providers and models differ in what they accept.
   LLM_REASONING_EFFORT: z.preprocess(blankAsUndefined, z.enum(['low', 'medium', 'high']).optional()),
   LLM_MAX_TOKENS: z.preprocess(blankAsUndefined, z.coerce.number().int().positive().optional()),
-  // Two attempts must finish inside the 100 to 125 seconds after which proxies such as Cloudflare give up.
-  LLM_TIMEOUT_MS: z.preprocess(blankAsUndefined, z.coerce.number().int().positive().default(45_000)),
+  // For all calls together. Proxies such as Cloudflare give up after about 120 seconds.
+  LLM_TIMEOUT_MS: z.preprocess(blankAsUndefined, z.coerce.number().int().positive().default(110_000)),
   RATE_LIMIT_PER_MINUTE: z.preprocess(blankAsUndefined, z.coerce.number().int().positive().default(20)),
 });
 

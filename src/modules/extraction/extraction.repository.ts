@@ -27,6 +27,8 @@ export interface ExtractionReply {
   outputTokens: number | null;
 }
 
+const MAX_CALLS = 3;
+
 /** The only place that talks to the LLM. Works with any OpenAI-compatible chat completions API. */
 @Injectable()
 export class ExtractionRepository {
@@ -40,26 +42,59 @@ export class ExtractionRepository {
   }
 
   /**
-   * Some models now and then return broken JSON for input they handle on the next try, so an unusable reply is
-   * asked for once more. Both calls share the time that a timed-out call and its retry may take.
+   * Some models stall, or return broken JSON for input they handle on the next try. So another call starts when
+   * a reply is unusable or a third of the time is gone, without giving up on the calls still running. The first
+   * usable reply wins.
    */
-  async extract(sources: SourceEntryDto[]): Promise<ExtractionReply> {
-    const timeout = this.config.get('LLM_TIMEOUT_MS', { infer: true });
-    const deadline = Date.now() + 2 * timeout;
-    try {
-      return await this.request(sources, {});
-    } catch (error) {
-      const remaining = deadline - Date.now();
-      if (!(error instanceof ExtractionError) || error.reason !== 'model_bad_output' || remaining <= 0) throw error;
-      this.logger.warn({ reason: error.reason, detail: error.message }, 'unusable model reply, asking once more');
-      return this.request(sources, { timeout: Math.min(timeout, remaining), maxRetries: 0 });
-    }
+  extract(sources: SourceEntryDto[]): Promise<ExtractionReply> {
+    const budget = this.config.get('LLM_TIMEOUT_MS', { infer: true });
+    const abort = new AbortController();
+    return new Promise((resolve, reject) => {
+      let started = 0;
+      let running = 0;
+      let settled = false;
+      let slow: NodeJS.Timeout | undefined;
+      const settle = (finish: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(slow);
+        clearTimeout(deadline);
+        finish();
+        abort.abort(); // the calls that lost
+      };
+      const deadline = setTimeout(
+        () => settle(() => reject(new ExtractionError('model_timeout', 'no usable reply in time'))),
+        budget,
+      );
+      const start = (): void => {
+        clearTimeout(slow);
+        started++;
+        running++;
+        if (started < MAX_CALLS) {
+          slow = setTimeout(() => {
+            this.logger.warn({ reason: 'model_slow', call: started }, 'model is slow, starting another call');
+            start();
+          }, budget / MAX_CALLS);
+        }
+        this.request(sources, abort.signal).then(
+          (reply) => settle(() => resolve(reply)),
+          (error: ExtractionError) => {
+            running--;
+            if (settled) return;
+            if (error.reason === 'model_bad_output' && started < MAX_CALLS) {
+              this.logger.warn({ reason: error.reason, detail: error.message }, 'unusable model reply, asking again');
+              start();
+            } else if (running === 0) {
+              settle(() => reject(error));
+            }
+          },
+        );
+      };
+      start();
+    });
   }
 
-  private async request(
-    sources: SourceEntryDto[],
-    options: { timeout?: number; maxRetries?: number },
-  ): Promise<ExtractionReply> {
+  private async request(sources: SourceEntryDto[], signal: AbortSignal): Promise<ExtractionReply> {
     const client = this.getClient();
     const model = this.config.get('LLM_MODEL', { infer: true })!;
     const enforceSchema = this.config.get('LLM_RESPONSE_FORMAT', { infer: true }) === 'json_schema';
@@ -78,7 +113,7 @@ export class ExtractionRepository {
           reasoning_effort: this.config.get('LLM_REASONING_EFFORT', { infer: true }),
           max_tokens: this.config.get('LLM_MAX_TOKENS', { infer: true }),
         },
-        options,
+        { signal },
       );
       // Gateways can answer 200 with an error object and no choices.
       const choice = response.choices?.[0];

@@ -29,8 +29,8 @@ Railway's variables without a code change.
 - **Cost of the choice:** the quality of a handover now depends on which model is configured, and providers differ
   in how strictly they enforce a JSON schema. So the reply is always validated in code, and a mismatch is a 502.
 - Reasoning effort and the output limit are sent only when set, because some models reject them.
-- There is no automatic switch to a second model. A failed call, or a reply that is not valid JSON, is retried
-  once, then reported.
+- There is no automatic switch to a second model. A stalled call or a reply that is not valid JSON is asked for
+  again, at most 3 calls in total, then reported.
 - The gateway I use accepts the strict schema but did not enforce it: the first live replies had the wrong shape.
   The schema is now in the prompt as well.
 
@@ -97,7 +97,8 @@ hand-written facts (`test/fixtures/facts.ts`).
   then, 12 of the 13 handovers that came back matched. One put the 309 deposit under "act" a day early.
 - **Reliability is the weak point.** A normal answer takes 25 to 32 seconds, but some calls stall and some return
   broken JSON. In the last 8 runs, 7 returned a handover, 2 of them only after a retry, and 1 ended in an error.
-- The time limit is 45 seconds per attempt, so both attempts finish before a proxy such as Cloudflare gives up.
+- So calls overlap: another one starts when a reply is unusable or 37 seconds have passed, up to 3 calls, all within
+  110 seconds because a proxy such as Cloudflare gives up at about 120. The cost is an extra call on slow runs.
 - **Not checked:** other models, other hotels' data, and the quality of the translations by a Chinese speaker.
 
 ## Limits on unseen input

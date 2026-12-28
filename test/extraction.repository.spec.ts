@@ -89,7 +89,7 @@ describe('ExtractionRepository', () => {
     expect(requests[0].body).toMatchObject({ response_format: { type: 'json_object' }, reasoning_effort: 'low', max_tokens: 9000 });
   });
 
-  it('asks once more after an unusable reply, and only once', async () => {
+  it('asks again after an unusable reply, three times at most', async () => {
     respond = (res) => completion(requests.length === 1 ? '{"facts":[{"quote":"Guest Tan' : JSON.stringify(extraction))(res);
     await expect(repository().extract([source])).resolves.toMatchObject({ extraction });
     expect(requests).toHaveLength(2);
@@ -99,6 +99,12 @@ describe('ExtractionRepository', () => {
     requests = [];
     respond = completion('sorry');
     await expect(repository().extract([source])).rejects.toMatchObject({ reason: 'model_bad_output' });
+    expect(requests).toHaveLength(3);
+  });
+
+  it('starts another call when the first one stalls', async () => {
+    respond = (res) => (requests.length === 1 ? undefined : completion(JSON.stringify(extraction))(res));
+    await expect(repository({ LLM_TIMEOUT_MS: '900' }).extract([source])).resolves.toMatchObject({ extraction });
     expect(requests).toHaveLength(2);
   });
 

@@ -10,7 +10,7 @@ const STATES = {
   resolved_earlier: 'Resolved earlier',
 };
 const SLOW_SECONDS = 40;
-const TIMEOUT_MS = 120000; // longer than the server allows for a model call and its one retry
+const TIMEOUT_MS = 120000; // longer than the server allows for its model calls
 
 let feed = null;
 let ticker = null;
