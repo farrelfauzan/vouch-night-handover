@@ -9,7 +9,7 @@ const STATES = {
   newly_resolved: 'Resolved overnight',
   resolved_earlier: 'Resolved earlier',
 };
-const TIMEOUT_MS = 180000;
+const TIMEOUT_MS = 250000; // longer than the server allows for a model call and its one retry
 
 let feed = null;
 let current = null; // AbortController of the newest request; older replies are ignored
