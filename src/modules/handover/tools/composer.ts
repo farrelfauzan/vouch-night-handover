@@ -42,7 +42,8 @@ const CHARGES: Topic[] = ['deposit', 'no_show_charge', 'billing', 'damage'];
 const URGENT_SIGNALS: [Signal, Set<Topic>][] = [
   ['guest_departing', new Set<Topic>(['deposit', 'billing', 'identity_check', 'checkout_request', 'parcel', 'keycard', 'other'])],
   ['guest_blocked', new Set<Topic>(['keycard', 'checkout_request', 'identity_check', 'maintenance_other', 'medical', 'other'])],
-  ['deadline', new Set<Topic>(['deposit', 'billing', 'identity_check', 'checkout_request', 'other'])],
+  // Not deposits: "will settle in the morning" is a promise. A deposit gets urgent when the guest leaves.
+  ['deadline', new Set<Topic>(['billing', 'identity_check', 'checkout_request', 'other'])],
   ['disputed', new Set<Topic>(CHARGES)],
 ];
 const NEEDS_ROOM = new Set<Topic>(['noise', 'service_complaint', 'network', 'medical', 'safe_access', 'climate', 'security']);

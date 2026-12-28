@@ -194,6 +194,7 @@ describe('POST /handover', () => {
         const extraction = fakeExtraction(sources);
         const extra: Record<string, string[]> = {
           evt_0010: ['needs_approval'],
+          evt_0007: ['deadline'],
           evt_0018: ['deadline', 'guest_departing'],
           evt_0023: ['needs_approval', 'guest_departing'],
         };
@@ -204,6 +205,7 @@ describe('POST /handover', () => {
       expect(withRef(h, 'evt_0018').priority).toBe('pending');
       expect(withRef(h, 'evt_0023').priority).toBe('pending');
       expect(codes(withRef(h, 'evt_0012'))).not.toContain('needs_approval');
+      expect(withRef(await handover('2026-05-29'), 'evt_0007').priority).toBe('pending');
     });
 
     it('returns 502 when nothing can be verified', async () => {
