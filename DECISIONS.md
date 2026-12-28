@@ -1,6 +1,6 @@
 # Decisions
 
-**Time.** Started 2026-12-28 05:17 UTC. Finished 2026-12-28 06:45 UTC.
+**Time.** Started 2026-12-28 05:17 UTC. Finished: _to fill in_.
 
 **Status.** Deployed and checked against a real model (`deepseek-v4-pro`). See "Checked on the real model".
 
@@ -94,10 +94,9 @@ hand-written facts (`test/fixtures/facts.ts`).
 
 - **Content:** the first version put the 112 aircon and the 226 damage fee under "act", because the model tags
   "guest is leaving" and "deadline" generously. Code now limits which topics those tags can make urgent. Since
-  then, every handover that came back matched on both mornings (12 runs).
+  then, 12 of the 13 handovers that came back matched. One put the 309 deposit under "act" a day early.
 - **Reliability is the weak point.** A normal answer takes 25 to 32 seconds, but some calls stall and some return
-  broken JSON. Before the retry and the shorter time limit, several runs ended in an error. In the last
-  7 runs all returned a handover, 2 of them only after the retry (about 75 seconds).
+  broken JSON. In the last 8 runs, 7 returned a handover, 2 of them only after a retry, and 1 ended in an error.
 - The time limit is 45 seconds per attempt, so both attempts finish before a proxy such as Cloudflare gives up.
 - **Not checked:** other models, other hotels' data, and the quality of the translations by a Chinese speaker.
 
