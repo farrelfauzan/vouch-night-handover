@@ -73,15 +73,22 @@ describe('ExtractionRepository', () => {
     expect(body.model).toBe('vendor/some-model');
     expect(body.response_format).toMatchObject({ type: 'json_schema', json_schema: { strict: true, schema: { type: 'object', additionalProperties: false } } });
     expect(JSON.parse(body.messages[1].content)).toEqual([source]);
+    expect(body.messages[0].content).toContain('"nonOperational"'); // a gateway may ignore response_format
     expect(Object.keys(body).sort()).toEqual(['messages', 'model', 'response_format']);
   });
 
-  it('puts the schema in the prompt for models that cannot enforce it, and accepts fenced JSON', async () => {
+  it('supports json_object and the optional settings, and accepts fenced JSON', async () => {
     respond = completion(`\`\`\`json\n${JSON.stringify(extraction)}\n\`\`\``);
     const reply = await repository({ LLM_RESPONSE_FORMAT: 'json_object', LLM_REASONING_EFFORT: 'low', LLM_MAX_TOKENS: '9000' }).extract([source]);
     expect(reply.extraction).toEqual(extraction);
     expect(requests[0].body).toMatchObject({ response_format: { type: 'json_object' }, reasoning_effort: 'low', max_tokens: 9000 });
-    expect(requests[0].body.messages[0].content).toContain('"nonOperational"');
+  });
+
+  it('says which field broke the schema without repeating the reply', async () => {
+    respond = completion('{"facts":[{"sourceId":"e1","quote":"Guest Tan"}],"nonOperational":[]}');
+    const error = await repository().extract([source]).catch((e) => e);
+    expect(error.message).toContain('facts.0.topic');
+    expect(error.message).not.toContain('Tan');
   });
 
   it.each([

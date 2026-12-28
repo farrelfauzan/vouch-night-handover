@@ -64,12 +64,22 @@ export function extractionJsonSchema(): Record<string, unknown> {
   return schema;
 }
 
-/** Null for anything that is not schema-valid JSON. Some models wrap JSON in a code fence. */
-export function parseExtraction(content: string): Extraction | null {
+export type ParsedExtraction = { extraction: Extraction } | { problem: string };
+
+/**
+ * Validates a reply. The problem names fields and error codes only, never values, so it is safe to log.
+ * Some models wrap JSON in a code fence.
+ */
+export function parseExtraction(content: string): ParsedExtraction {
   const json = content.trim().replace(/^```(?:json)?\s*\n([\s\S]*)\n```$/, '$1');
+  let value: unknown;
   try {
-    return extractionSchema.safeParse(JSON.parse(json)).data ?? null;
+    value = JSON.parse(json);
   } catch {
-    return null;
+    return { problem: `not JSON (${content.length} characters)` };
   }
+  const result = extractionSchema.safeParse(value);
+  if (result.success) return { extraction: result.data };
+  const issues = result.error.issues.map((i) => `${i.path.join('.') || '(root)'} ${i.code}`);
+  return { problem: `${issues.length} schema problems: ${issues.slice(0, 8).join(', ')}` };
 }

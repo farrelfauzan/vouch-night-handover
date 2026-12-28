@@ -41,7 +41,7 @@ export class ExtractionRepository {
       const response = await client.chat.completions.create({
         model,
         messages: [
-          { role: 'system', content: systemPrompt(enforceSchema) },
+          { role: 'system', content: systemPrompt() },
           { role: 'user', content: userMessage(sources) },
         ],
         response_format: enforceSchema
@@ -58,10 +58,10 @@ export class ExtractionRepository {
       if (choice.finish_reason !== 'stop' || choice.message.refusal) {
         throw new ExtractionError('model_bad_output', `finish_reason ${choice.finish_reason}`);
       }
-      const extraction = parseExtraction(choice.message.content ?? '');
-      if (!extraction) throw new ExtractionError('model_bad_output', 'reply did not match the schema');
+      const parsed = parseExtraction(choice.message.content ?? '');
+      if ('problem' in parsed) throw new ExtractionError('model_bad_output', parsed.problem);
       return {
-        extraction,
+        extraction: parsed.extraction,
         model: response.model ?? model,
         inputTokens: response.usage?.prompt_tokens ?? null,
         outputTokens: response.usage?.completion_tokens ?? null,

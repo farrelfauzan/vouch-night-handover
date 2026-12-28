@@ -2,7 +2,7 @@ import { SourceEntryDto } from '../dto/source-entry.dto';
 import { extractionJsonSchema } from './output-schema';
 
 /** Bump when the prompt or schema changes; it is part of the cache key and is logged with every extraction. */
-export const PROMPT_VERSION = '1';
+export const PROMPT_VERSION = '2';
 
 const SYSTEM_PROMPT = `You classify hotel front-desk log entries. Software uses your output to build a morning handover; it decides priority, timing and what is still open, so you only report what each entry says.
 
@@ -49,9 +49,11 @@ relatedTo: ids of other entries in the input about the same underlying issue, su
 
 nonOperational: ids of entries that carry no information about the hotel, only greetings, lead-ins or sign-offs. Every entry id must appear either in facts or in nonOperational.`;
 
-/** The schema goes in the prompt only when the provider cannot enforce it. */
-export function systemPrompt(schemaIsEnforced: boolean): string {
-  if (schemaIsEnforced) return SYSTEM_PROMPT;
+/**
+ * The schema is always in the prompt, even when it is also sent as response_format: some gateways accept a
+ * strict schema and silently ignore it.
+ */
+export function systemPrompt(): string {
   return `${SYSTEM_PROMPT}\n\nReply with one JSON object and nothing else. It must match this JSON Schema:\n${JSON.stringify(extractionJsonSchema())}`;
 }
 
