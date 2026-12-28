@@ -7,6 +7,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { Env, validateEnv } from './config/env.schema';
 import { loggerConfig } from './config/logger.config';
+import { HandoverModule } from './modules/handover/handover.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { HealthModule } from './modules/health/health.module';
       ],
     }),
     ServeStaticModule.forRoot({ rootPath: join(process.cwd(), 'public'), renderPath: '/' }),
+    HandoverModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
