@@ -9,8 +9,8 @@ const STATES = {
   newly_resolved: 'Resolved overnight',
   resolved_earlier: 'Resolved earlier',
 };
-const SLOW_SECONDS = 45;
-const TIMEOUT_MS = 250000; // longer than the server allows for a model call and its one retry
+const SLOW_SECONDS = 40;
+const TIMEOUT_MS = 120000; // longer than the server allows for a model call and its one retry
 
 let feed = null;
 let ticker = null;

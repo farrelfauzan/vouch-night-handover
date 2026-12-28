@@ -35,7 +35,7 @@ npm run build && npm run cli -- handover --morning 2026-05-30
 | `LLM_RESPONSE_FORMAT` | | `json_schema` (default). Use `json_object` for a model without structured outputs |
 | `LLM_REASONING_EFFORT` | | `low`, `medium` or `high`. Sent only when set |
 | `LLM_MAX_TOKENS` | | Output limit. Sent only when set |
-| `LLM_TIMEOUT_MS` | | Per attempt, default 120000. A failed call or an unusable reply is retried once |
+| `LLM_TIMEOUT_MS` | | Per attempt, default 45000. A failed call or an unusable reply is retried once |
 | `RATE_LIMIT_PER_MINUTE` | | Per address, default 20 |
 | `LOG_LEVEL`, `PORT` | | Default `info` and 3000 |
 
