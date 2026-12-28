@@ -86,6 +86,8 @@ export class HandoverService {
         reason: 'generated',
         considered: sources.length,
         excludedLater,
+        // What the model said about each entry, so a wrong priority can be traced to a wrong tag.
+        facts: accepted.facts.map((f) => [f.source.id, f.topic, f.status, ...f.signals].join(' ')),
         items: items.map((i) => ({ refs: i.refs, priority: i.priority, state: i.state, flags: i.flags.map((f) => f.code) })),
         warnings: warnings.length,
       },

@@ -189,6 +189,23 @@ describe('POST /handover', () => {
       expect(body.items[0].text).toContain('partial translation of "水龙头还没修好了"');
     });
 
+    it('does not let over-eager signals raise the priority', async () => {
+      extract.mockImplementation(async (sources) => {
+        const extraction = fakeExtraction(sources);
+        const extra: Record<string, string[]> = {
+          evt_0010: ['needs_approval'],
+          evt_0018: ['deadline', 'guest_departing'],
+          evt_0023: ['needs_approval', 'guest_departing'],
+        };
+        for (const f of extraction.facts) f.signals = (extra[f.sourceId] as never) ?? f.signals;
+        return reply(extraction);
+      });
+      const h = await handover('2026-05-30');
+      expect(withRef(h, 'evt_0018').priority).toBe('pending');
+      expect(withRef(h, 'evt_0023').priority).toBe('pending');
+      expect(codes(withRef(h, 'evt_0012'))).not.toContain('needs_approval');
+    });
+
     it('returns 502 when nothing can be verified', async () => {
       expect((await run([one({ quote: 'invented' })])).status).toBe(502);
     });

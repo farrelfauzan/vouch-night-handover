@@ -1,4 +1,4 @@
-import { Topic } from '../../extraction/tools/output-schema';
+import { Signal, Topic } from '../../extraction/tools/output-schema';
 import { HandoverFlagDto, HandoverItemDto, HandoverPriority, HandoverState } from '../dto/handover-response.dto';
 import { Fact } from './facts';
 import { describeRelativeDay } from './relative-day';
@@ -34,6 +34,17 @@ const LABELS: Record<Topic, string> = {
 
 /** Cannot wait while open, whatever else the entry says. */
 const URGENT = new Set<Topic>(['water_leak', 'passport_registration', 'occupancy_mismatch', 'safe_access', 'security']);
+/**
+ * Where each signal can raise the priority. Models tag generously: "after the guest checked out" on a damage
+ * report, or a repair date on an aircon fault, is not a reason to act this morning.
+ */
+const CHARGES: Topic[] = ['deposit', 'no_show_charge', 'billing', 'damage'];
+const URGENT_SIGNALS: [Signal, Set<Topic>][] = [
+  ['guest_departing', new Set<Topic>(['deposit', 'billing', 'identity_check', 'checkout_request', 'parcel', 'keycard', 'other'])],
+  ['guest_blocked', new Set<Topic>(['keycard', 'checkout_request', 'identity_check', 'maintenance_other', 'medical', 'other'])],
+  ['deadline', new Set<Topic>(['deposit', 'billing', 'identity_check', 'checkout_request', 'other'])],
+  ['disputed', new Set<Topic>(CHARGES)],
+];
 const NEEDS_ROOM = new Set<Topic>(['noise', 'service_complaint', 'network', 'medical', 'safe_access', 'climate', 'security']);
 const HOUR = 3_600_000;
 
@@ -77,10 +88,7 @@ export function priorityOf(thread: Thread): HandoverPriority {
   if (has(thread, 'tool_instruction')) return 'pending';
   const urgent =
     URGENT.has(thread.topic) ||
-    has(thread, 'guest_departing') ||
-    has(thread, 'guest_blocked') ||
-    has(thread, 'disputed') ||
-    has(thread, 'deadline') ||
+    URGENT_SIGNALS.some(([signal, topics]) => topics.has(thread.topic) && has(thread, signal)) ||
     // Nobody has judged how urgent this is, so a person should read it now.
     thread.facts.some((f) => f.uninterpreted && f.status === 'open');
   return urgent ? 'act' : 'pending';
@@ -142,7 +150,7 @@ function flagsOf(thread: Thread, { morningDate, offset, outOfSequence }: Compose
   for (const { settledBy, reopenedBy } of thread.conflicts) {
     flag('conflict', `Entries conflict: ${settledBy.source.id} records this as settled, ${reopenedBy.source.id} shows it is not.`);
   }
-  if (has(thread, 'disputed')) flag('disputed', 'The guest disputes this charge.');
+  if (CHARGES.includes(thread.topic) && has(thread, 'disputed')) flag('disputed', 'The guest disputes this charge.');
   if (thread.topic === 'occupancy_mismatch') {
     const checkIn = facts.find((f) => f.topic === 'check_in');
     const report = facts.find((f) => f.topic === 'occupancy_mismatch')!;
@@ -153,7 +161,8 @@ function flagsOf(thread: Thread, { morningDate, offset, outOfSequence }: Compose
         : 'The system record and the room check do not match.',
     );
   }
-  if (has(thread, 'needs_approval')) flag('needs_approval', 'Needs approval before anything is charged or done.');
+  // Only the latest entry: an approval asked for on an earlier night may have been overtaken since.
+  if (facts[facts.length - 1].signals.includes('needs_approval')) flag('needs_approval', 'Needs approval before anything is charged or done.');
   if (facts[facts.length - 1].status === 'unconfirmed') flag('unconfirmed', 'Assumed to be over, not confirmed.');
 
   const dated = facts.findLast((f) => f.relativeDay && f.status !== 'resolved');
