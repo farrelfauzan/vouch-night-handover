@@ -3,7 +3,7 @@
 **Time.** Started 2026-12-28 05:17 UTC. Finished: _to fill in after the live check_.
 
 **Status.** The pipeline, API, CLI and browser view are built and tested with a stubbed model. The prompt has
-**not yet been run against a real model**: the build environment had no API key. See "Not verified yet".
+**not yet been run against a real model**: the build environment had no model key. See "Not verified yet".
 
 ## What I built
 
@@ -20,6 +20,17 @@
 - **Authentication.** Reviewers need to reach it with `curl`. A per-address rate limit caps the model cost.
 - **Named time zones.** Only UTC offsets, as in the brief. A hotel with daylight saving would need zone names.
 - **Marking items done** in the browser view, and any styling beyond making it readable.
+
+## Model provider
+
+The client speaks the OpenAI-compatible chat completions protocol, and the base URL, key and model come from
+environment variables. The first version used Anthropic's SDK. I changed it so the model can be swapped from
+Railway's variables without a code change.
+
+- **Cost of the choice:** the quality of a handover now depends on which model is configured, and providers differ
+  in how strictly they enforce a JSON schema. So the reply is always validated in code, and a mismatch is a 502.
+- Reasoning effort and the output limit are sent only when set, because some models reject them.
+- There is no automatic switch to a second model. A failed call is retried once, then reported.
 
 ## Reconciliation across nights
 
@@ -69,7 +80,7 @@ removed it only when the call threw an error. A reply that arrived but failed ve
 every retry returned the same 502.
 
 - Found by: the "stays retryable" tests, while looking at why a second request still got a 502.
-- Fixed in: `cd794cd`.
+- Fixed in: `858c38b`.
 - Verified with: `npx jest handover -t 'asks the model again'`. It passes with the fix. With the fix removed it
   fails with `expected 200 "OK", got 502 "Bad Gateway"`.
 
@@ -78,10 +89,12 @@ every retry returned the same 502.
 - **Real model output.** The tests use hand-written facts (`test/fixtures/facts.ts`). They prove what the code does
   with good, bad and manipulated facts, not that the model returns good ones. Still to do: run both mornings
   several times with a real key and compare topics, signals and priorities.
-- The SDK client was exercised against a local fake API for success, 401, timeout, truncated and refused replies.
+- The API client itself is tested against a local server that speaks the same protocol: success, bad key, timeout,
+  truncated, refused, filtered and schema-breaking replies, and a 200 that carries an error.
 
 ## Limits on unseen input
 
+- Results have to be rechecked for each new model; changing `LLM_MODEL` is a behaviour change, not just a setting.
 - Threading depends on the model choosing the same topic for related entries. A wrong topic splits an issue in
   two; it does not lose it.
 - Two different faults of the same kind in one room, such as two leaks, become one item.

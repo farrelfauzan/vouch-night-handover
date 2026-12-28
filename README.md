@@ -9,11 +9,11 @@ what is for information. Every item links to the original entry.
 
 ## Run it
 
-Needs Node 22 and an Anthropic API key.
+Needs Node 22 and a key for any OpenAI-compatible API, such as OpenRouter.
 
 ```bash
 npm ci
-cp .env.example .env      # set ANTHROPIC_API_KEY
+cp .env.example .env      # set LLM_API_KEY and LLM_MODEL
 npm run dev               # http://localhost:3000
 ```
 
@@ -21,6 +21,23 @@ npm run dev               # http://localhost:3000
 npm test                                      # no key needed, the model is stubbed
 npm run build && npm run cli -- handover --morning 2026-05-30
 ```
+
+## Configuration
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `LLM_BASE_URL` | yes | Root of an OpenAI-compatible API, e.g. `https://openrouter.ai/api/v1` |
+| `LLM_API_KEY` | yes | Key for that API |
+| `LLM_MODEL` | yes | Model name exactly as that provider spells it |
+| `LLM_RESPONSE_FORMAT` | | `json_schema` (default). Use `json_object` for a model without structured outputs |
+| `LLM_REASONING_EFFORT` | | `low`, `medium` or `high`. Sent only when set |
+| `LLM_MAX_TOKENS` | | Output limit. Sent only when set |
+| `LLM_TIMEOUT_MS` | | Per attempt, default 120000. A failed call is retried once |
+| `RATE_LIMIT_PER_MINUTE` | | Per address, default 20 |
+| `LOG_LEVEL`, `PORT` | | Default `info` and 3000 |
+
+Without the three required variables the app still starts, and `POST /handover` answers 503. On Railway, set them
+under the service's **Variables**; saving them redeploys the service.
 
 ## API
 
@@ -38,9 +55,9 @@ curl -sS "$BASE/handover" -H 'Content-Type: application/json' -d @- | jq '.items
 | 200 | Handover, or an empty one with a warning when the feed is empty |
 | 400 / 413 | Malformed JSON, bad date, timestamp or field type / body over 2 MB |
 | 429 | More than `RATE_LIMIT_PER_MINUTE` requests from one address |
-| 502 / 503 / 504 | Model failed or its output could not be verified / no API key / model timed out |
+| 502 / 503 / 504 | Model failed or its output could not be verified / `LLM_*` variables missing / model timed out |
 
-`GET /handover/sample` returns the sample feed the browser view uses. `GET /health` says whether a key is set.
+`GET /handover/sample` returns the sample feed the browser view uses. `GET /health` says whether the model is configured.
 
 ## Debugging a bad handover
 

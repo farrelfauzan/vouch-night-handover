@@ -38,11 +38,13 @@ src/
 `npm run build`, `npm run typecheck`, `npm test`, `npm run dev`,
 `npm run cli -- handover --morning 2026-05-30`
 
-Tests stub `ExtractionRepository` with hand-written facts, so they need no API key and prove nothing about
-the model. After changing the prompt, schema or model, run the CLI with a real key for 29 and 30 May.
+Tests need no API key. `handover.spec.ts` stubs `ExtractionRepository` with hand-written facts and
+`extraction.repository.spec.ts` runs the client against a local server, so neither proves anything about the model. After changing the prompt, schema or model, run the CLI with a real key for 29 and 30 May.
 
 ## Conventions
 
+- The LLM client is provider-neutral (OpenAI-compatible API, `LLM_*` variables). Add no provider-specific fields
+  unless they are optional and off by default. Bump `PROMPT_VERSION` when the prompt or schema changes.
 - Logs are structured (pino). Any log about a handover carries `hotelId`, `morningDate` and `reason`.
   Never log guest names or log text; log source ids.
 - Small commits, no squashing.
