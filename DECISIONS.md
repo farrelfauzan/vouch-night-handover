@@ -1,3 +1,103 @@
 # Decisions
 
-Started: 2026-12-28 05:17 UTC
+**Time.** Started 2026-12-28 05:17 UTC. Finished: _to fill in after the live check_.
+
+**Status.** The pipeline, API, CLI and browser view are built and tested with a stubbed model. The prompt has
+**not yet been run against a real model**: the build environment had no API key. See "Not verified yet".
+
+## What I built
+
+`POST /handover`, a browser view on the same endpoint, a CLI, and tests for the 29 and 30 May mornings.
+
+1. Validate the request. Split the prose log into excerpts (`p1`, `p2`, ...), each an exact slice.
+2. Drop everything after 07:00 hotel time on the chosen morning, before the model sees anything.
+3. The model classifies each entry: topic, rooms, signals such as "guest is leaving", and a verbatim quote.
+4. Code verifies that output, threads issues across nights, and sets state, priority, flags and wording.
+
+## What I skipped, and why
+
+- **Storage.** The request carries the full history, so nothing needs saving. The model's facts are cached in memory.
+- **Authentication.** Reviewers need to reach it with `curl`. A per-address rate limit caps the model cost.
+- **Named time zones.** Only UTC offsets, as in the brief. A hotel with daylight saving would need zone names.
+- **Marking items done** in the browser view, and any styling beyond making it readable.
+
+## Reconciliation across nights
+
+- The shift is the 24 hours ending at 07:00, so a late-afternoon entry is not lost between two shifts.
+- Entries are walked in time order. One joins an existing issue when topic and room match and the guest does
+  not differ. Building faults ignore the guest. Passport registration is one queue for the whole hotel.
+- The model may suggest that two entries are related. Code accepts that only if the topic matches and the rooms
+  do not disagree.
+- Noise, keycards and similar are separate occasions: once closed, the next one is a new issue.
+- State comes from when the issue opened and closed relative to the chosen shift. Routine entries from earlier
+  nights are left out of the items and listed under `coverage`, so nothing disappears unseen.
+- An event's own `status` field beats the model's reading. The model's reading counts only for prose.
+
+## Grounding, and how the model is stopped from inventing facts
+
+- The model writes no handover text. An item is a label chosen by code, a verbatim quote, and fixed flag wording.
+- A quote must be an exact substring of its source, or it is dropped. Accepted quotes are widened to the full
+  sentence, so a clipped quote cannot lose a "not".
+- Room numbers and relative-day phrases must appear in the source as well.
+- **The exception is translation.** Relief staff write in other languages, so a translated quote is
+  model-written. It is labelled, its numbers must exist in the source, and the original is one click away. A
+  mistranslation without a wrong number would get through.
+- An entry with no accepted fact is shown raw and marked, never skipped. If nothing can be verified, the
+  response is a 502.
+
+**Incomplete and contradictory input** is flagged on the item:
+
+| Case | Handling |
+|---|---|
+| 312 no-show | "Not charged", "charged and settled" and "disputed" are one item, all three quoted |
+| 205 | In-house on record, looks empty: conflict, act |
+| 208 safe, 309 checkout | "Tomorrow" written on a night shift: both possible dates given, neither chosen |
+| Wifi call | The writer assumed it was over: stays open as unconfirmed |
+| `evt_0014` | Out of order in the file: timestamp used as given, so it is absent on 29 May and flagged on 30 May |
+| `evt_0026` | A guest note addressed to the tool: flagged, nothing applied, unable to affect other items |
+
+The injection defence does not rest on the prompt. Even if the model obeyed the note, it can only return facts
+about entries, and every entry it leaves out comes back as a raw item. A test covers that case.
+
+## Where AI helped, and one claim I checked
+
+I set the architecture, module structure, division of work between model and code, and the list of traps.
+Claude Code wrote the implementation and tests from that.
+
+**Checked: that Retry works after a bad model reply.** The first version cached each model reply by input and
+removed it only when the call threw an error. A reply that arrived but failed verification stayed cached, so
+every retry returned the same 502.
+
+- Found by: the "stays retryable" tests, while looking at why a second request still got a 502.
+- Fixed in: `cd794cd`.
+- Verified with: `npx jest handover -t 'asks the model again'`. It passes with the fix. With the fix removed it
+  fails with `expected 200 "OK", got 502 "Bad Gateway"`.
+
+## Not verified yet
+
+- **Real model output.** The tests use hand-written facts (`test/fixtures/facts.ts`). They prove what the code does
+  with good, bad and manipulated facts, not that the model returns good ones. Still to do: run both mornings
+  several times with a real key and compare topics, signals and priorities.
+- The SDK client was exercised against a local fake API for success, 401, timeout, truncated and refused replies.
+
+## Limits on unseen input
+
+- Threading depends on the model choosing the same topic for related entries. A wrong topic splits an issue in
+  two; it does not lose it.
+- Two different faults of the same kind in one room, such as two leaks, become one item.
+- Night headings are read in English, ISO and Chinese date forms. Other headings leave entries undated; those are
+  treated as carried over, with a warning.
+- Repeated requests are identical only while the in-memory cache holds. After a restart the model is asked again.
+
+## Hours 3 to 6
+
+1. An evaluation set of labelled nights in several languages, run on every prompt change.
+2. A second model pass that checks each translation against its original.
+3. Storage per hotel, so facts are extracted once per entry instead of once per request.
+4. Let the manager close or correct an item, and use that as the next night's input and as evaluation data.
+5. Alerts on the rate of rejected quotes and raw entries per hotel.
+
+## One thing that surprised me
+
+_Draft, replace with your own:_ checking quotes was the easy part. The remaining risk sat in the
+translation, the one place where the model still writes something a manager reads.
