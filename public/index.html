@@ -1,1 +1,32 @@
-<!doctype html><title>Night handover</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night handover</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Night handover</h1>
+      <p id="hotel"></p>
+    </div>
+    <form id="controls">
+      <label for="morning">Morning</label>
+      <input id="morning" type="date" required disabled>
+      <button type="submit" disabled>Show</button>
+    </form>
+  </header>
+  <main>
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="error" role="alert" hidden>
+      <p id="error-text"></p>
+      <button id="retry" type="button">Retry</button>
+    </div>
+    <div id="handover"></div>
+  </main>
+  <noscript>This page needs JavaScript. The same data is available from POST /handover.</noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>

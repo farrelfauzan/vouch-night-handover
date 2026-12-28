@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4; --card: #fff; --text: #1c1e21; --muted: #5d636b; --line: #d9dbde;
+  --act: #b3261e; --pending: #8a5a00; --fyi: #44606f; --focus: #1a5fb4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181b; --card: #202327; --text: #eceef0; --muted: #a5abb3; --line: #3a3f45;
+    --act: #ff8a80; --pending: #f0b44c; --fyi: #9dbccb; --focus: #8ab8f5;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+header, main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: end; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.1rem; margin: 1.75rem 0 .5rem; }
+h3 { font-size: 1rem; margin: 0; }
+header p { margin: 0; color: var(--muted); }
+form { display: flex; gap: .5rem; align-items: center; }
+input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .7rem; min-height: 2.5rem; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .6; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+article, .notice, #error { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; margin-bottom: .6rem; }
+.act h2 { color: var(--act); } .pending h2 { color: var(--pending); } .fyi h2 { color: var(--fyi); }
+.act article { border-color: var(--act); }
+.top { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; }
+.state { color: var(--muted); font-size: .9rem; }
+.statement { margin: .35rem 0; overflow-wrap: anywhere; }
+ul { margin: .35rem 0; padding-left: 1.2rem; }
+.flags { font-size: .95rem; font-weight: 600; }
+details { margin-top: .4rem; }
+summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.source { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .5rem; }
+.source p { margin: 0; color: var(--muted); font-size: .85rem; }
+pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin: .2rem 0 0; }
+mark { background: #ffe08a; color: #1c1e21; }
+#error { border-color: var(--act); }
+#error p { margin: 0 0 .6rem; }
+[hidden] { display: none !important; }
