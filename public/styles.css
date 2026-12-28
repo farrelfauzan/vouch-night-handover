@@ -38,4 +38,16 @@ pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin: .2r
 mark { background: #ffe08a; color: #1c1e21; }
 #error { border-color: var(--act); }
 #error p { margin: 0 0 .6rem; }
+#progress ol { list-style: none; margin: .8rem 0; padding: 0; }
+#progress li { color: var(--muted); padding-left: 1.6rem; position: relative; margin: .35rem 0; }
+#progress li::before { content: '○'; position: absolute; left: 0; }
+#progress .done::before { content: '✓'; }
+#progress .active { color: var(--text); font-weight: 600; }
+#progress .active::before { content: ''; top: .3rem; width: .9rem; height: .9rem; border: 2px solid var(--line); border-top-color: var(--focus); border-radius: 50%; animation: spin 1s linear infinite; }
+#elapsed { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+#slow { color: var(--muted); }
+.skeleton { height: 5.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin-bottom: .6rem; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { #progress .active::before, .skeleton { animation: none; } }
 [hidden] { display: none !important; }

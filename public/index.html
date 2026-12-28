@@ -24,6 +24,17 @@
       <p id="error-text"></p>
       <button id="retry" type="button">Retry</button>
     </div>
+    <div id="progress" hidden>
+      <ol>
+        <li id="step-log" class="done"></li>
+        <li id="step-ai" class="active"><span></span> <span id="elapsed" aria-hidden="true"></span></li>
+        <li>Next: code checks every quote against the log, then sorts the items by urgency.</li>
+      </ol>
+      <p id="slow" hidden>Still working. If the AI's first answer is unusable, the server asks once more.</p>
+      <div class="skeleton" aria-hidden="true"></div>
+      <div class="skeleton" aria-hidden="true"></div>
+      <div class="skeleton" aria-hidden="true"></div>
+    </div>
     <div id="handover"></div>
   </main>
   <noscript>This page needs JavaScript. The same data is available from POST /handover.</noscript>

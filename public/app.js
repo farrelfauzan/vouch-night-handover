@@ -9,9 +9,11 @@ const STATES = {
   newly_resolved: 'Resolved overnight',
   resolved_earlier: 'Resolved earlier',
 };
+const SLOW_SECONDS = 45;
 const TIMEOUT_MS = 250000; // longer than the server allows for a model call and its one retry
 
 let feed = null;
+let ticker = null;
 let current = null; // AbortController of the newest request; older replies are ignored
 
 function el(tag, options = {}, children = []) {
@@ -40,6 +42,27 @@ async function requestJson(url, options) {
   return body;
 }
 
+/** One request returns everything, so this shows what is known: what was sent, what runs now, and for how long. */
+function showProgress(morningDate) {
+  const startedAt = Date.now();
+  const tick = () => {
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    $('elapsed').textContent = `${seconds} s`;
+    $('slow').hidden = seconds < SLOW_SECONDS;
+  };
+  hideProgress();
+  $('step-log').textContent = `Hotel log loaded: ${feed.events.length} events and the written night logs.`;
+  $('step-ai').firstElementChild.textContent = `The AI is reading every entry up to 07:00 on ${morningDate} and picking out the facts.`;
+  tick();
+  ticker = setInterval(tick, 1000);
+  $('progress').hidden = false;
+}
+
+function hideProgress() {
+  clearInterval(ticker);
+  $('progress').hidden = true;
+}
+
 async function load() {
   if (current) current.abort();
   const controller = new AbortController();
@@ -60,7 +83,8 @@ async function load() {
       $('controls').querySelector('button').disabled = false;
     }
     const morningDate = $('morning').value;
-    $('status').textContent = `Preparing the handover for ${morningDate}. This can take a minute.`;
+    $('status').textContent = `Preparing the handover for ${morningDate}. This usually takes under a minute.`;
+    showProgress(morningDate);
     const handover = await requestJson('handover', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -75,7 +99,10 @@ async function load() {
     $('error-text').textContent = `No handover to show. ${error.message}`;
     $('error').hidden = false;
   } finally {
-    if (current === controller) $('handover').removeAttribute('aria-busy');
+    if (current === controller) {
+      hideProgress();
+      $('handover').removeAttribute('aria-busy');
+    }
   }
 }
 
