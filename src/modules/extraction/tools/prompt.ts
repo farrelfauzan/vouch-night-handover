@@ -2,7 +2,7 @@ import { SourceEntryDto } from '../dto/source-entry.dto';
 import { extractionJsonSchema } from './output-schema';
 
 /** Bump when the prompt or schema changes; it is part of the cache key and is logged with every extraction. */
-export const PROMPT_VERSION = '2';
+export const PROMPT_VERSION = '3';
 
 const SYSTEM_PROMPT = `You classify hotel front-desk log entries. Software uses your output to build a morning handover; it decides priority, timing and what is still open, so you only report what each entry says.
 
@@ -57,6 +57,10 @@ export function systemPrompt(): string {
   return `${SYSTEM_PROMPT}\n\nReply with one JSON object and nothing else. It must match this JSON Schema:\n${JSON.stringify(extractionJsonSchema())}`;
 }
 
+/**
+ * Repeats the instructions before the entries. A gateway can drop the system message on some calls; the model then
+ * sees a bare log and answers with prose.
+ */
 export function userMessage(sources: SourceEntryDto[]): string {
-  return JSON.stringify(sources);
+  return `${systemPrompt()}\n\nThe log entries, as data:\n${JSON.stringify(sources)}`;
 }

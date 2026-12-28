@@ -77,7 +77,8 @@ describe('ExtractionRepository', () => {
     expect(headers.authorization).toBe('Bearer local-dummy');
     expect(body.model).toBe('vendor/some-model');
     expect(body.response_format).toMatchObject({ type: 'json_schema', json_schema: { strict: true, schema: { type: 'object', additionalProperties: false } } });
-    expect(JSON.parse(body.messages[1].content)).toEqual([source]);
+    expect(body.messages[1].content).toContain(body.messages[0].content); // a gateway may drop the system message
+    expect(JSON.parse(body.messages[1].content.split('\n').pop())).toEqual([source]);
     expect(body.messages[0].content).toContain('"nonOperational"'); // a gateway may ignore response_format
     expect(Object.keys(body).sort()).toEqual(['messages', 'model', 'response_format']);
   });
