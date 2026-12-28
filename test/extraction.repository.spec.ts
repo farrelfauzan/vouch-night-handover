@@ -1,6 +1,7 @@
 import { createServer, IncomingHttpHeaders, Server, ServerResponse } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { ConfigService } from '@nestjs/config';
+import { PinoLogger } from 'nestjs-pino';
 import { Env, validateEnv } from '../src/config/env.schema';
 import { ExtractionRepository } from '../src/modules/extraction/extraction.repository';
 
@@ -18,6 +19,8 @@ describe('ExtractionRepository', () => {
   let respond: (res: ServerResponse) => void;
   let requests: { url: string; headers: IncomingHttpHeaders; body: any }[];
 
+  const warn = jest.fn();
+
   const json = (status: number, body: unknown) => (res: ServerResponse) =>
     void res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
   const completion = (content: string | null, finish_reason = 'stop', message = {}) =>
@@ -33,6 +36,7 @@ describe('ExtractionRepository', () => {
           ...over,
         }),
       ),
+      { setContext: () => undefined, warn } as unknown as PinoLogger,
     );
 
   // Node's fetch rejects with an error from outside Jest's sandbox, which fails the SDK's `instanceof Error`
@@ -62,6 +66,7 @@ describe('ExtractionRepository', () => {
   });
   beforeEach(() => {
     requests = [];
+    warn.mockClear();
   });
 
   it('sends the configured model, key and strict schema to the configured base URL', async () => {
@@ -82,6 +87,19 @@ describe('ExtractionRepository', () => {
     const reply = await repository({ LLM_RESPONSE_FORMAT: 'json_object', LLM_REASONING_EFFORT: 'low', LLM_MAX_TOKENS: '9000' }).extract([source]);
     expect(reply.extraction).toEqual(extraction);
     expect(requests[0].body).toMatchObject({ response_format: { type: 'json_object' }, reasoning_effort: 'low', max_tokens: 9000 });
+  });
+
+  it('asks once more after an unusable reply, and only once', async () => {
+    respond = (res) => completion(requests.length === 1 ? '{"facts":[{"quote":"Guest Tan' : JSON.stringify(extraction))(res);
+    await expect(repository().extract([source])).resolves.toMatchObject({ extraction });
+    expect(requests).toHaveLength(2);
+    expect(JSON.stringify(warn.mock.calls)).toContain('cut off');
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('Tan');
+
+    requests = [];
+    respond = completion('sorry');
+    await expect(repository().extract([source])).rejects.toMatchObject({ reason: 'model_bad_output' });
+    expect(requests).toHaveLength(2);
   });
 
   it('says which field broke the schema without repeating the reply', async () => {

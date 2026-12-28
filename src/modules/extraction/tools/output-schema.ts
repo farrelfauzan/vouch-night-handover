@@ -76,7 +76,8 @@ export function parseExtraction(content: string): ParsedExtraction {
   try {
     value = JSON.parse(json);
   } catch {
-    return { problem: `not JSON (${content.length} characters)` };
+    const shape = `${json.startsWith('{') ? 'starts' : 'does not start'} as an object, ${json.endsWith('}') ? 'closed' : 'cut off'}`;
+    return { problem: `not JSON (${content.length} characters, ${shape})` };
   }
   const result = extractionSchema.safeParse(value);
   if (result.success) return { extraction: result.data };
