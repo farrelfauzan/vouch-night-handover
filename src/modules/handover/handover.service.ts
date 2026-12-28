@@ -145,6 +145,7 @@ export class HandoverService {
     for (const sourceId of accepted.fallbacks) {
       this.logger.warn({ ...context, reason: 'no_accepted_fact', sourceId }, 'raw entry shown instead');
     }
+    if (accepted.fallbacks.length > 0) this.extraction.forget(sources.map(toModelInput));
     if (accepted.fallbacks.length === sources.length) {
       throw this.generationFailure(new ExtractionError('model_bad_output', 'no fact could be verified'), context);
     }

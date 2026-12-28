@@ -46,6 +46,11 @@ export class ExtractionService {
     }
   }
 
+  /** Called when code could not verify all of a reply, so a retry asks the model again. */
+  forget(sources: SourceEntryDto[]): void {
+    this.cache.delete(this.key(sources));
+  }
+
   private async call(sources: SourceEntryDto[], context: LogContext): Promise<Extraction> {
     const startedAt = Date.now();
     const reply = await this.repository.extract(sources);
