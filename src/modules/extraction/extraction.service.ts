@@ -74,8 +74,9 @@ export class ExtractionService {
   private key(sources: SourceEntryDto[]): string {
     const parts = [
       PROMPT_VERSION,
-      this.config.get('ANTHROPIC_MODEL', { infer: true }),
-      this.config.get('EXTRACTION_EFFORT', { infer: true }),
+      this.config.get('LLM_BASE_URL', { infer: true }),
+      this.config.get('LLM_MODEL', { infer: true }),
+      this.config.get('LLM_REASONING_EFFORT', { infer: true }),
       sources,
     ];
     return createHash('sha256').update(JSON.stringify(parts)).digest('hex');

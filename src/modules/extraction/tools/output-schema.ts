@@ -57,3 +57,19 @@ export const extractionSchema = z.object({
 
 export type ExtractedFact = z.infer<typeof factSchema>;
 export type Extraction = z.infer<typeof extractionSchema>;
+
+/** The same schema for the API request, without the dialect marker some providers reject. */
+export function extractionJsonSchema(): Record<string, unknown> {
+  const { $schema: _dialect, ...schema } = z.toJSONSchema(extractionSchema, { target: 'draft-7' });
+  return schema;
+}
+
+/** Null for anything that is not schema-valid JSON. Some models wrap JSON in a code fence. */
+export function parseExtraction(content: string): Extraction | null {
+  const json = content.trim().replace(/^```(?:json)?\s*\n([\s\S]*)\n```$/, '$1');
+  try {
+    return extractionSchema.safeParse(JSON.parse(json)).data ?? null;
+  } catch {
+    return null;
+  }
+}

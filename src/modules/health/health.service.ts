@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Env } from '../../config/env.schema';
+import { Env, REQUIRED_LLM_VARIABLES } from '../../config/env.schema';
 
 @Injectable()
 export class HealthService {
@@ -9,8 +9,8 @@ export class HealthService {
   check() {
     return {
       status: 'ok',
-      modelConfigured: Boolean(this.config.get('ANTHROPIC_API_KEY', { infer: true })),
-      model: this.config.get('ANTHROPIC_MODEL', { infer: true }),
+      modelConfigured: REQUIRED_LLM_VARIABLES.every((name) => Boolean(this.config.get(name, { infer: true }))),
+      model: this.config.get('LLM_MODEL', { infer: true }) ?? null,
     };
   }
 }
