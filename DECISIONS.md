@@ -1,9 +1,8 @@
 # Decisions
 
-**Time.** Started 2026-12-28 05:17 UTC. Finished: _to fill in after the live check_.
+**Time.** Started 2026-12-28 05:17 UTC. Finished 2026-12-28 06:45 UTC.
 
-**Status.** The pipeline, API, CLI and browser view are built and tested with a stubbed model. The prompt has
-**not yet been run against a real model**: the build environment had no model key. See "Not verified yet".
+**Status.** Deployed and checked against a real model (`deepseek-v4-pro`). See "Checked on the real model".
 
 ## What I built
 
@@ -30,7 +29,10 @@ Railway's variables without a code change.
 - **Cost of the choice:** the quality of a handover now depends on which model is configured, and providers differ
   in how strictly they enforce a JSON schema. So the reply is always validated in code, and a mismatch is a 502.
 - Reasoning effort and the output limit are sent only when set, because some models reject them.
-- There is no automatic switch to a second model. A failed call is retried once, then reported.
+- There is no automatic switch to a second model. A failed call, or a reply that is not valid JSON, is retried
+  once, then reported.
+- The gateway I use accepts the strict schema but did not enforce it: the first live replies had the wrong shape.
+  The schema is now in the prompt as well.
 
 ## Reconciliation across nights
 
@@ -84,13 +86,20 @@ every retry returned the same 502.
 - Verified with: `npx jest handover -t 'asks the model again'`. It passes with the fix. With the fix removed it
   fails with `expected 200 "OK", got 502 "Bad Gateway"`.
 
-## Not verified yet
+## Checked on the real model
 
-- **Real model output.** The tests use hand-written facts (`test/fixtures/facts.ts`). They prove what the code does
-  with good, bad and manipulated facts, not that the model returns good ones. Still to do: run both mornings
-  several times with a real key and compare topics, signals and priorities.
-- The API client itself is tested against a local server that speaks the same protocol: success, bad key, timeout,
-  truncated, refused, filtered and schema-breaking replies, and a 200 that carries an error.
+I ran the 29 and 30 May mornings repeatedly on the deployed service and compared each result with the expected
+priority, state, flags and sources for the cases above. The tests alone could not show this: they use
+hand-written facts (`test/fixtures/facts.ts`).
+
+- **Content:** the first version put the 112 aircon and the 226 damage fee under "act", because the model tags
+  "guest is leaving" and "deadline" generously. Code now limits which topics those tags can make urgent. Since
+  then, every handover that came back matched on both mornings (12 runs).
+- **Reliability is the weak point.** A normal answer takes 25 to 32 seconds, but some calls stall and some return
+  broken JSON. Before the retry and the shorter time limit, several runs ended in an error. In the last
+  7 runs all returned a handover, 2 of them only after the retry (about 75 seconds).
+- The time limit is 45 seconds per attempt, so both attempts finish before a proxy such as Cloudflare gives up.
+- **Not checked:** other models, other hotels' data, and the quality of the translations by a Chinese speaker.
 
 ## Limits on unseen input
 
