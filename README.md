@@ -3,6 +3,9 @@
 Turns a hotel's night events and free-text log into a morning handover: what to act on, what is pending,
 what is for information. Every item links to the original entry.
 
+**Live:** browser view at https://handover-production-1ea4d7ec.up.railway.app, API at
+`POST https://handover-production-1ea4d7ec.up.railway.app/handover`
+
 - Task: [docs/BRIEF.md](docs/BRIEF.md)
 - Design, trade-offs and limits: [DECISIONS.md](DECISIONS.md)
 - Rules for people and agents working here: [CLAUDE.md](CLAUDE.md)
@@ -41,10 +44,10 @@ under the service's **Variables**; saving them redeploys the service.
 
 ## API
 
-`POST /handover` with `hotel`, `events`, `proseText`, `morningDate`:
+`POST /handover` with `hotel`, `events`, `proseText`, `morningDate`. From a clone of this repo, with `jq`:
 
 ```bash
-BASE=http://localhost:3000
+BASE=https://handover-production-1ea4d7ec.up.railway.app   # or http://localhost:3000
 jq -n --slurpfile e data/events.json --rawfile p data/night-logs.md \
   '{hotel: $e[0].hotel, events: $e[0].events, proseText: $p, morningDate: "2026-05-30"}' |
 curl -sS "$BASE/handover" -H 'Content-Type: application/json' -d @- | jq '.items[] | {priority, state, text, refs}'
