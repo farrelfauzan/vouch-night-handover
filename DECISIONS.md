@@ -124,5 +124,6 @@ hand-written facts (`test/fixtures/facts.ts`).
 
 ## One thing that surprised me
 
-_Draft, replace with your own:_ checking quotes was the easy part. The remaining risk sat in the
-translation, the one place where the model still writes something a manager reads.
+The model sometimes answered as if it had never seen my instructions: it asked what I wanted done with the log. The
+router seemed to be dropping them on some calls, and only runs against the real model showed it. Every test with a
+stubbed model had passed.
