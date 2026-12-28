@@ -1,6 +1,6 @@
 # Decisions
 
-**Time.** Started 2026-12-28 05:17 UTC. Finished: _to fill in_.
+**Time.** Started 2026-12-28 05:17 UTC. Finished 2026-12-28 06:58 UTC.
 
 **Status.** Deployed and checked against a real model (`deepseek-v4-pro`). See "Checked on the real model".
 
@@ -94,9 +94,12 @@ hand-written facts (`test/fixtures/facts.ts`).
 
 - **Content:** the first version put the 112 aircon and the 226 damage fee under "act", because the model tags
   "guest is leaving" and "deadline" generously. Code now limits which topics those tags can make urgent. Since
-  then, 12 of the 13 handovers that came back matched. One put the 309 deposit under "act" a day early.
-- **Reliability is the weak point.** A normal answer takes 25 to 32 seconds, but some calls stall and some return
-  broken JSON. In the last 8 runs, 7 returned a handover, 2 of them only after a retry, and 1 ended in an error.
+  then, 23 of the 24 handovers that came back matched. One put the 309 deposit under "act" a day early, because
+  the model read "will settle in the morning" as a deadline. That rule is fixed and has a test.
+- **Reliability is the weak point.** A normal answer takes 25 to 32 seconds, but some calls stall. Others came back
+  as prose asking what to do with the log: the gateway appears to drop the system message on some calls. The
+  instructions are now repeated in the user message. The 4 full runs since then all worked, one after a second
+  call (61 seconds). That is a small sample.
 - So calls overlap: another one starts when a reply is unusable or 37 seconds have passed, up to 3 calls, all within
   110 seconds because a proxy such as Cloudflare gives up at about 120. The cost is an extra call on slow runs.
 - **Not checked:** other models, other hotels' data, and the quality of the translations by a Chinese speaker.
