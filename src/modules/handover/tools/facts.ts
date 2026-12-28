@@ -7,6 +7,8 @@ export interface Fact {
   /** Exact slice of the source, whole sentences. */
   quote: string;
   translation: string | null;
+  /** The model translated less than the sentence shown, so the original must be read too. */
+  translationIsPartial: boolean;
   topic: Topic;
   status: 'open' | 'resolved' | 'unconfirmed' | 'info';
   rooms: string[];
@@ -40,6 +42,8 @@ const TOPIC_BY_TYPE: Record<string, Topic> = {
   walk_in: 'walk_in',
   lost_keycard: 'keycard',
 };
+
+const GUESS = /\b(assum\w+|presum\w+|probably|hopefully|i (think|guess)|should be (fine|ok|okay))\b/i;
 
 /** Backstop for the model's own tool_instruction signal. */
 const TOOL_INSTRUCTION =
@@ -103,12 +107,17 @@ function acceptFact(raw: ExtractedFact, source: Source, rejections: Rejection[])
     relativeDay = null;
   }
 
+  const quote = expandToSentences(raw.quote, source.text);
+  // A writer's guess that a problem went away is not a resolution, even if the model reads it as one.
+  const readStatus = raw.status === 'resolved' && GUESS.test(quote) ? 'unconfirmed' : raw.status;
+
   return {
     source,
-    quote: expandToSentences(raw.quote, source.text),
+    quote,
     translation,
+    translationIsPartial: translation !== null && raw.quote.trim() !== quote,
     topic: TOPIC_BY_TYPE[source.type ?? ''] ?? raw.topic,
-    status: recordedStatus(source) ?? raw.status,
+    status: recordedStatus(source) ?? readStatus,
     rooms: [...rooms],
     signals: raw.signals,
     relativeDay,
@@ -134,6 +143,7 @@ const plainFact = (source: Source): Fact => ({
   source,
   quote: source.text,
   translation: null,
+  translationIsPartial: false,
   topic: TOPIC_BY_TYPE[source.type ?? ''] ?? 'other',
   status: recordedStatus(source) ?? 'open',
   rooms: source.room ? [source.room] : [],

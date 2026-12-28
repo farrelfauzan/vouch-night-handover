@@ -110,7 +110,10 @@ function statementOf(thread: Thread): string {
 
 function say(fact: Fact): string {
   if (fact.quote.trim() === '') return 'The entry has no description.';
-  return fact.translation ? `"${fact.translation}" (translated)` : `"${fact.quote}"`;
+  if (!fact.translation) return `"${fact.quote}"`;
+  return fact.translationIsPartial
+    ? `"${fact.translation}" (partial translation of "${fact.quote}")`
+    : `"${fact.translation}" (translated)`;
 }
 
 function statusLine(thread: Thread, state: HandoverState, morningDate: string): string {
